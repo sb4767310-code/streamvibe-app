@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamVibe — Classic 2005 Social Media</title>
+  <style>
+    :root {
+      --bg: #dce6f2;
+      --panel: #ffffff;
+      --header: linear-gradient(180deg, #3b6ea5 0%, #234975 100%);
+      --accent: #2b5b8c;
+      --border: #9fb4cc;
+      --text: #162230;
+      --muted: #5a6c80;
+      --ok: #1b7f3b;
+    }
+    body.theme-amber {
+      --bg: #1e1810;
+      --panel: #2a2116;
+      --header: linear-gradient(180deg, #6b4718 0%, #3d270a 100%);
+      --accent: #d98a2b;
+      --border: #7a5525;
+      --text: #f7e4c1;
+      --muted: #bfa376;
+    }
+    body.theme-silver {
+      --bg: #e5e8ec;
+      --panel: #f9fafb;
+      --header: linear-gradient(180deg, #6e7781 0%, #464d54 100%);
+      --accent: #394149;
+      --border: #aeb6bf;
+      --text: #1c2126;
+      --muted: #5c6570;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Verdana, Arial, sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      background: var(--header);
+      color: #fff;
+      padding: 10px 14px;
+      border-bottom: 2px solid #162d47;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: bold; letter-spacing: 0.5px; }
+    .db-pill {
+      font-size: 11px;
+      background: rgba(0,0,0,0.28);
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .wrap { max-width: 1120px; margin: 12px auto; padding: 0 10px; }
+    .grid { display: grid; grid-template-columns: 260px 1fr 270px; gap: 12px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .box-hd {
+      background: var(--accent);
+      color: #fff;
+      font-weight: bold;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .box-bd { padding: 10px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .tab-btn, button, select, input, textarea {
+      font-family: inherit;
+      font-size: 12px;
+    }
+    button, .tab-btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #eef3f8;
+      color: #162230;
+      padding: 5px 9px;
+      border-radius: 2px;
+    }
+    button.primary, .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: #162d47;
+      font-weight: bold;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--panel);
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .item {
+      border-bottom: 1px dashed var(--border);
+      padding: 8px 0;
+    }
+    .item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .stars span { cursor: pointer; font-size: 16px; color: #d49b00; }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: rgba(128,128,128,0.12);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="row">
+      <div class="brand">StreamVibe '05</div>
+      <span id="dbStatus" class="db-pill">DB: Connecting...</span>
+    </div>
+    <div class="row">
+      <select id="themeSelect" style="width:auto;margin:0" onchange="setTheme(this.value)">
+        <option value="blue">Classic Blue</option>
+        <option value="silver">Silver XP</option>
+        <option value="amber">CRT Amber</option>
+      </select>
+      <button onclick="playSfx('dial')">Dial SFX</button>
+      <button onclick="exportBackup()">Export JSON</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="feed" onclick="switchTab('feed')">Feed & Videos</button>
+      <button class="tab-btn" data-tab="friends" onclick="switchTab('friends')">Friends</button>
+      <button class="tab-btn" data-tab="inbox" onclick="switchTab('inbox')">Inbox</button>
+      <button class="tab-btn" data-tab="alerts" onclick="switchTab('alerts')">Notifications</button>
+      <button class="tab-btn" data-tab="profile" onclick="switchTab('profile')">Profile</button>
+      <button class="tab-btn" data-tab="sfx" onclick="switchTab('sfx')">Soundboard</button>
+    </div>
+
+    <div class="grid">
+      <!-- Left Column -->
+      <div>
+        <div class="box">
+          <div class="box-hd"><span>My Profile</span><span id="favCount" class="badge">0 Fav</span></div>
+          <div class="box-bd">
+            <label class="muted">Display Name</label>
+            <input id="profileName" placeholder="Your name" onchange="saveProfile()" />
+            <label class="muted">Mood Status</label>
+            <select id="profileMood" onchange="saveProfile()">
+              <option value="Listening to classic tracks">Listening to classic tracks</option>
+              <option value="Coding on mobile">Coding on mobile</option>
+              <option value="Watching retro clips">Watching retro clips</option>
+              <option value="Chilling in 2005">Chilling in 2005</option>
+            </select>
+            <label class="muted">Bio</label>
+            <textarea id="profileBio" rows="2" placeholder="Short bio..." onchange="saveProfile()"></textarea>
+            <div class="muted" id="moodPreview"></div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-hd"><span>Quick Stats</span></div>
+          <div class="box-bd" id="statsBox">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Center Column -->
+      <div>
+        <section id="tab-feed">
+          <div class="box">
+            <div class="box-hd"><span>Share Video / Retro Post</span></div>
+            <div class="box-bd">
+              <input id="postTitle" placeholder="Title (e.g., Classic Acoustic Flute)" />
+              <input id="postVideoUrl" placeholder="Direct MP4 / Embed URL (optional)" />
+              <textarea id="postDesc" rows="2" placeholder="Write something for the wall..."></textarea>
+              <button class="primary" onclick="addPost()">Publish to StreamVibe</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-hd"><span>Live Stream Feed</span><span id="postCount" class="badge">0</span></div>
+            <div class="box-bd" id="feedList">Loading feed...</div>
+          </div>
+        </section>
+
+        <section id="tab-friends" class="hidden">
+          <div class="box">
+            <div class="box-hd"><span>Friends Directory</span></div>
+            <div class="box-bd">
+              <div class="row">
+                <input id="friendInput" placeholder="Add friend handle..." style="flex:1;margin:0" />
+                <button class="primary" onclick="addFriend()">Add</button>
+              </div>
+              <div id="friendsList" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-inbox" class="hidden">
+          <div class="box">
+            <div class="box-hd"><span>Private Inbox</span></div>
+            <div class="box-bd">
+              <input id="msgTo" placeholder="To username" />
+              <textarea id="msgBody" rows="2" placeholder="Write a message..."></textarea>
+              <button class="primary" onclick="sendMessage()">Send Message</button>
+              <div id="inboxList" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-alerts" class="hidden">
+          <div class="box">
+            <div class="box-hd"><span>Notifications</span></div>
+            <div class="box-bd" id="alertsList"></div>
+          </div>
+        </section>
+
+        <section id="tab-profile" class="hidden">
+          <div class="box">
+            <div class="box-hd"><span>Favorites & Watch Later</span></div>
+            <div class="box-bd" id="favoritesList"></div>
+          </div>
+        </section>
+
+        <section id="tab-sfx" class="hidden">
+          <div class="box">
+            <div class="box-hd"><span>Retro Soundboard (Web Audio)</span></div>
+            <div class="box-bd row">
+              <button onclick="playSfx('dial')">56k Dial-Up</button>
+              <button onclick="playSfx('pop')">Pop Alert</button>
+              <button onclick="playSfx('chime')">Classic Chime</button>
+              <button onclick="playSfx('buzz')">Error Buzz</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <div class="box">
+          <div class="box-hd"><span>Activity Feed</span></div>
+          <div class="box-bd" id="activityList">No recent activity.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://streamvibe-799c2-default-rtdb.asia-southeast1.firebasedatabase.app";
+    let state = {
+      profile: { name: "Guest_05", mood: "Listening to classic tracks", bio: "Retro StreamVibe user" },
+      friends: ["Rohan05", "Meera_Vibe"],
+      favorites: [],
+      posts: [],
+      messages: [],
+      alerts: [],
+      activity: []
+    };
+
+    function setTheme(name) {
+      document.body.className = name === "blue" ? "" : "theme-" + name;
+      localStorage.setItem("sv_theme", name);
+      playSfx("pop");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      playSfx("pop");
+    }
+
+    function playSfx(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        if (type === "pop") { osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.08); gain.gain.setValueAtTime(0.08, now); osc.start(now); osc.stop(now + 0.09); }
+        else if (type === "chime") { osc.type = "triangle"; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(990, now + 0.12); gain.gain.setValueAtTime(0.08, now); osc.start(now); osc.stop(now + 0.28); }
+        else if (type === "buzz") { osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, now); gain.gain.setValueAtTime(0.07, now); osc.start(now); osc.stop(now + 0.22); }
+        else { osc.type = "square"; osc.frequency.setValueAtTime(420, now); osc.frequency.setValueAtTime(1100, now + 0.1); osc.frequency.setValueAtTime(760, now + 0.2); gain.gain.setValueAtTime(0.04, now); osc.start(now); osc.stop(now + 0.35); }
+      } catch (_) {}
+    }
+
+    async function dbPut(path, data) {
+      localStorage.setItem("sv_" + path, JSON.stringify(data));
+      try {
+        const res = await fetch(`${DB_URL}/${path}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        document.getElementById("dbStatus").textContent = res.ok ? "DB: Live ✓" : "DB: Local Fallback";
+      } catch (_) {
+        document.getElementById("dbStatus").textContent = "DB: Local Fallback";
+      }
+    }
+
+    async function dbGet(path) {
+      try {
+        const res = await fetch(`${DB_URL}/${path}.json`);
+        if (res.ok) {
+          document.getElementById("dbStatus").textContent = "DB: Live ✓";
+          const json = await res.json();
+          if (json !== null) return json;
+        }
+      } catch (_) {
+        document.getElementById("dbStatus").textContent = "DB: Local Fallback";
+      }
+      const raw = localStorage.getItem("sv_" + path);
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function pushActivity(text) {
+      state.activity.unshift({ text, time: new Date().toLocaleTimeString() });
+      state.activity = state.activity.slice(0, 20);
+      state.alerts.unshift({ text, time: new Date().toLocaleTimeString() });
+      dbPut("activity", state.activity);
+      dbPut("alerts", state.alerts);
+    }
+
+    function saveProfile() {
+      state.profile = {
+        name: document.getElementById("profileName").value.trim() || "Guest_05",
+        mood: document.getElementById("profileMood").value,
+        bio: document.getElementById("profileBio").value.trim()
+      };
+      dbPut("profile", state.profile);
+      render();
+    }
+
+    async function addPost() {
+      const title = document.getElementById("postTitle").value.trim();
+      const videoUrl = document.getElementById("postVideoUrl").value.trim();
+      const desc = document.getElementById("postDesc").value.trim();
+      if (!title && !desc) return;
+      const post = {
+        id: "p_" + Date.now(),
+        author: state.profile.name,
+        title: title || "Untitled Clip",
+        videoUrl,
+        desc,
+        likes: 0,
+        dislikes: 0,
+        ratingSum: 0,
+        ratingCount: 0,
+        comments: [],
+        createdAt: new Date().toLocaleString()
+      };
+      state.posts.unshift(post);
+      document.getElementById("postTitle").value = "";
+      document.getElementById("postVideoUrl").value = "";
+      document.getElementById("postDesc").value = "";
+      pushActivity(`${state.profile.name} posted "${post.title}"`);
+      await dbPut("posts", state.posts);
+      playSfx("chime");
+      render();
+    }
+
+    function reactPost(id, type) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      if (type === "like") p.likes++;
+      if (type === "dislike") p.dislikes++;
+      pushActivity(`${state.profile.name} ${type}d "${p.title}"`);
+      dbPut("posts", state.posts);
+      playSfx("pop");
+      render();
+    }
+
+    function ratePost(id, stars) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p.ratingSum += stars;
+      p.ratingCount++;
+      pushActivity(`${state.profile.name} rated "${p.title}" ${stars}/5`);
+      dbPut("posts", state.posts);
+      playSfx("chime");
+      render();
+    }
+
+    function addComment(id) {
+      const inp = document.getElementById("c_" + id);
+      const text = inp.value.trim();
+      const p = state.posts.find(x => x.id === id);
+      if (!text || !p) return;
+      p.comments.push({ author: state.profile.name, text });
+      inp.value = "";
+      pushActivity(`${state.profile.name} commented on "${p.title}"`);
+      dbPut("posts", state.posts);
+      playSfx("pop");
+      render();
+    }
+
+    function toggleFav(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx >= 0) state.favorites.splice(idx, 1);
+      else state.favorites.push(id);
+      dbPut("favorites", state.favorites);
+      playSfx("pop");
+      render();
+    }
+
+    function addFriend() {
+      const name = document.getElementById("friendInput").value.trim();
+      if (!name || state.friends.includes(name)) return;
+      state.friends.push(name);
+      document.getElementById("friendInput").value = "";
+      pushActivity(`${state.profile.name} added friend ${name}`);
+      dbPut("friends", state.friends);
+      playSfx("chime");
+      render();
+    }
+
+    function sendMessage() {
+      const to = document.getElementById("msgTo").value.trim();
+      const body = document.getElementById("msgBody").value.trim();
+      if (!to || !body) return;
+      state.messages.unshift({ from: state.profile.name, to, body, time: new Date().toLocaleTimeString() });
+      document.getElementById("msgBody").value = "";
+      pushActivity(`${state.profile.name} messaged ${to}`);
+      dbPut("messages", state.messages);
+      playSfx("chime");
+      render();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "streamvibe-backup.json";
+      a.click();
+      playSfx("chime");
+    }
+
+    function render() {
+      document.getElementById("profileName").value = state.profile.name;
+      document.getElementById("profileMood").value = state.profile.mood;
+      document.getElementById("profileBio").value = state.profile.bio;
+      document.getElementById("moodPreview").textContent = `Status: ${state.profile.mood}`;
+      document.getElementById("favCount").textContent = `${state.favorites.length} Fav`;
+      document.getElementById("postCount").textContent = state.posts.length;
+
+      document.getElementById("statsBox").innerHTML = `
+        <div>Posts: <b>${state.posts.length}</b></div>
+        <div>Friends: <b>${state.friends.length}</b></div>
+        <div>Messages: <b>${state.messages.length}</b></div>
+      `;
+
+      document.getElementById("feedList").innerHTML = state.posts.length ? state.posts.map(p => {
+        const avg = p.ratingCount ? (p.ratingSum / p.ratingCount).toFixed(1) : "0.0";
+        const isFav = state.favorites.includes(p.id);
+        return `
+          <div class="item">
+            <div><b>${esc(p.title)}</b> <span class="muted">by ${esc(p.author)} · ${esc(p.createdAt)}</span></div>
+            <p style="margin:6px 0">${esc(p.desc)}</p>
+            ${p.videoUrl ? `<video src="${esc(p.videoUrl)}" controls style="width:100%;max-height:240px;margin-bottom:6px;background:#000"></video>` : ""}
+            <div class="row">
+              <button onclick="reactPost('${p.id}','like')">Like (${p.likes})</button>
+              <button onclick="reactPost('${p.id}','dislike')">Dislike (${p.dislikes})</button>
+              <button onclick="toggleFav('${p.id}')">${isFav ? "Saved ★" : "Save ☆"}</button>
+              <span class="stars">${[1,2,3,4,5].map(n => `<span onclick="ratePost('${p.id}',${n})">★</span>`).join("")}</span>
+              <span class="muted">Avg: ${avg}</span>
+            </div>
+            <div style="margin-top:6px">
+              ${(p.comments || []).map(c => `<div class="muted"><b>${esc(c.author)}:</b> ${esc(c.text)}</div>`).join("")}
+              <div class="row" style="margin-top:4px">
+                <input id="c_${p.id}" placeholder="Add comment..." style="flex:1;margin:0" />
+                <button onclick="addComment('${p.id}')">Post</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="muted">No posts yet. Share the first video or retro update!</div>`;
+
+      document.getElementById("friendsList").innerHTML = state.friends.map(f => `<div class="item">● ${esc(f)}</div>`).join("");
+      document.getElementById("inboxList").innerHTML = state.messages.map(m => `<div class="item"><b>${esc(m.from)} → ${esc(m.to)}</b> <span class="muted">(${esc(m.time)})</span><div>${esc(m.body)}</div></div>`).join("") || `<div class="muted">No messages yet.</div>`;
+      document.getElementById("alertsList").innerHTML = state.alerts.map(a => `<div class="item">${esc(a.text)} <span class="muted">(${esc(a.time)})</span></div>`).join("") || `<div class="muted">No notifications.</div>`;
+      document.getElementById("activityList").innerHTML = state.activity.map(a => `<div class="item">${esc(a.text)} <span class="muted">(${esc(a.time)})</span></div>`).join("") || `<div class="muted">No recent activity.</div>`;
+
+      const favPosts = state.posts.filter(p => state.favorites.includes(p.id));
+      document.getElementById("favoritesList").innerHTML = favPosts.length ? favPosts.map(p => `<div class="item">★ <b>${esc(p.title)}</b></div>`).join("") : `<div class="muted">No favorites saved yet.</div>`;
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    (async function init() {
+      const savedTheme = localStorage.getItem("sv_theme") || "blue";
+      document.getElementById("themeSelect").value = savedTheme;
+      setTheme(savedTheme);
+
+      const [profile, friends, favorites, posts, messages, alerts, activity] = await Promise.all([
+        dbGet("profile"), dbGet("friends"), dbGet("favorites"),
+        dbGet("posts"), dbGet("messages"), dbGet("alerts"), dbGet("activity")
+      ]);
+      if (profile) state.profile = profile;
+      if (Array.isArray(friends)) state.friends = friends;
+      if (Array.isArray(favorites)) state.favorites = favorites;
+      if (Array.isArray(posts)) state.posts = posts;
+      if (Array.isArray(messages)) state.messages = messages;
+      if (Array.isArray(alerts)) state.alerts = alerts;
+      if (Array.isArray(activity)) state.activity = activity;
+      render();
+    })();
+  </script>
+</body>
+</html>
